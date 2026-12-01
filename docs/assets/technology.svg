@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 492 32" width="492" height="32" role="img" aria-labelledby="title">
+  <title id="title">Next.js 16, React 19, TypeScript 5, Tailwind CSS 4, Browser storage</title>
+  <g fill="#EBF1E9" stroke="#CAD9CE">
+    <rect x=".5" y=".5" width="86" height="31" rx="6"/>
+    <rect x="94.5" y=".5" width="76" height="31" rx="6"/>
+    <rect x="178.5" y=".5" width="100" height="31" rx="6"/>
+    <rect x="286.5" y=".5" width="105" height="31" rx="6"/>
+  </g>
+  <rect x="399.5" y=".5" width="92" height="31" rx="6" fill="#F5EDE1" stroke="#E2D4BE"/>
+  <g fill="#263B30" font-family="system-ui, sans-serif" font-size="12" font-weight="650" text-anchor="middle">
+    <text x="43.5" y="20">Next.js 16</text><text x="132.5" y="20">React 19</text>
+    <text x="228.5" y="20">TypeScript 5</text><text x="339" y="20">Tailwind CSS 4</text>
+    <text x="445.5" y="20">localStorage</text>
+  </g>
+</svg>
