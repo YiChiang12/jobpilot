@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, ClipboardList, Compass, LayoutDashboard, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Check, ClipboardList, LayoutDashboard, Navigation, UserRound } from "lucide-react";
 import type { Application, Job, Workspace } from "@/lib/models";
 import { sampleWorkspace } from "@/lib/sample";
 import { readWorkspace, writeWorkspace } from "@/lib/storage";
@@ -9,7 +9,7 @@ import { Dashboard } from "./dashboard";
 import { JobForm, ProfileForm } from "./forms";
 import { Jobs } from "./jobs";
 import { Tracker } from "./tracker";
-import { PageHeading } from "./ui";
+import { initials, PageHeading } from "./ui";
 
 const navigation = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -58,6 +58,7 @@ export function JobPilot() {
     setEditor(null);
     setFeedback("");
     window.scrollTo(0, 0);
+    document.getElementById("main-content")?.focus({ preventScroll: true });
   }
 
   function openEditor(job?: Job) {
@@ -68,7 +69,6 @@ export function JobPilot() {
   if (!data) return <main className="loading" aria-busy="true">Loading JobPilot…</main>;
   const workspace = data;
   const { profile, jobs, applications } = workspace;
-  const initials = profile.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
   function saveJob(job: Job) {
     navigate("jobs", job.id);
@@ -87,24 +87,25 @@ export function JobPilot() {
   }
 
   return <div className="shell">
+    <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
-      <button className="brand" onClick={() => navigate("dashboard")}><span className="brand-icon"><Compass size={23} /></span><span>JobPilot</span></button>
+      <button className="brand" onClick={() => navigate("dashboard")}><span className="brand-icon"><Navigation size={20} strokeWidth={1.8} /></span><span>JobPilot</span></button>
       <nav aria-label="Workspace">{navigation.map(({ key, label, icon: Icon }) => <button key={key} className="nav-item" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}><Icon size={19} /><span>{label}</span></button>)}</nav>
-      <button className="sidebar-profile" onClick={() => navigate("profile")}><span className="avatar">{initials}</span><span><strong>{profile.name}</strong><small>{profile.target || "My profile"}</small></span></button>
+      <button className="sidebar-profile" onClick={() => navigate("profile")}><span className="avatar" aria-hidden>{initials(profile.name)}</span><span><strong>{profile.name}</strong><small>{profile.target || "My profile"}</small></span></button>
     </aside>
     <div className="workspace">
-      <header className="topbar"><span>{navigation.find(({ key }) => key === view)?.label}</span><span className="school">Cornell Tech · Product Studio</span></header>
-      <main className="main">
+      <main className="main" id="main-content" tabIndex={-1}>
         {storageWarning && <p className="notice" role="alert">{storageWarning}</p>}
-        {feedback && <p className="notice success" role="status">{feedback}</p>}
-        {view === "dashboard" && <Dashboard data={data} onBrowse={() => navigate("jobs")} onAdd={() => openEditor()} onJob={(id) => navigate("jobs", id)} onRecommendation={(action) => navigate(action.destination, action.jobId)} />}
+        {feedback && <p className="notice success" role="status"><Check size={17} aria-hidden />{feedback}</p>}
+        {view === "dashboard" && <Dashboard data={data} onBrowse={() => navigate("jobs")} onAdd={() => openEditor()} onJob={(id) => navigate("jobs", id)} onTracker={(id) => navigate("tracker", id)} onRecommendation={(action) => navigate(action.destination, action.jobId)} />}
         {view === "jobs" && (editor ? <>
           <PageHeading title={editor.job ? "Edit job" : "Analyze a job"} detail="Review the qualifications used to calculate your fit." />
           <JobForm job={editor.job} profile={profile} onSave={saveJob} onCancel={() => navigate("jobs", editor.job?.id)} />
         </> : <Jobs data={data} selected={selected} onSelect={setSelected} onAdd={() => openEditor()} onEdit={openEditor} onTrack={trackJob} onTracker={(id) => navigate("tracker", id)} />)}
-        {view === "tracker" && <Tracker data={data} selected={selected} onSelect={setSelected} onUpdate={updateApplication} onBrowse={() => navigate("jobs")} />}
-        {view === "profile" && <><PageHeading title="My profile" detail={profile.sample ? "This is a sample profile. Enter your own goals and skills to personalize JobPilot." : "Keep your career goals and current skills up to date."} /><ProfileForm profile={profile} onSave={(candidate) => commit({ ...data, profile: candidate }, "Profile saved. Job fit scores are up to date.")} /></>}
+        {view === "tracker" && <Tracker data={data} selected={selected} onSelect={setSelected} onUpdate={updateApplication} onBrowse={() => navigate("jobs")} onJob={(id) => navigate("jobs", id)} />}
+        {view === "profile" && <ProfileForm profile={profile} onSave={(candidate) => commit({ ...data, profile: candidate }, "Profile saved. Job fit scores are up to date.")} />}
       </main>
+      <footer className="footer">JobPilot · Cornell Tech Product Studio</footer>
     </div>
   </div>;
 }

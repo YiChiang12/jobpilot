@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Bookmark, Plus, Search } from "lucide-react";
-import { analyzeFit } from "@/lib/analysis";
-import type { Job, Workspace } from "@/lib/models";
-import { FitBadge, FitDetails, JobMark, PageHeading } from "./ui";
+import { analyzeFit, workArrangement } from "@/lib/analysis";
+import { arrangements, type Job, type Workspace } from "@/lib/models";
+import { FitDetails, FitLabel, JobMark, JobMeta, PageHeading } from "./ui";
 
 export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTracker }: {
   data: Workspace; selected?: string; onSelect: (id?: string) => void; onAdd: () => void;
@@ -10,35 +10,69 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
 }) {
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
-  const results = data.jobs.map((job) => ({ job, score: analyzeFit(data.profile, job).score }))
-    .filter(({ job }) => (source === "all" || job.sample === (source === "sample")) &&
-      [job.title, job.company, job.location, ...job.qualifications].some((item) => item.toLowerCase().includes(query.trim().toLowerCase())))
-    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  const [arrangement, setArrangement] = useState("all");
+  const details = useRef<HTMLElement>(null);
+  const results = data.jobs.map((job) => ({ job, fit: analyzeFit(data.profile, job) }))
+    .filter(({ job }) => {
+      const application = data.applications.find((entry) => entry.jobId === job.id);
+      const matchesSource = source === "all" || (source === "saved" ? application?.status === "Saved" : job.sample === (source === "sample"));
+      const matchesArrangement = arrangement === "all" || (workArrangement(job) ?? "unknown") === arrangement;
+      const searchable = [job.title, job.company, job.location, ...job.qualifications, ...(job.preferredQualifications ?? [])];
+      return matchesSource && matchesArrangement && searchable.some((item) => item.toLowerCase().includes(query.trim().toLowerCase()));
+    })
+    .sort((a, b) => (b.fit.score ?? -1) - (a.fit.score ?? -1));
+  const job = (results.find(({ job }) => job.id === selected) ?? results[0])?.job;
+  const application = data.applications.find((entry) => job && entry.jobId === job.id);
+
+  function select(id: string) {
+    onSelect(id);
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      requestAnimationFrame(() => {
+        details.current?.focus({ preventScroll: true });
+        details.current?.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+
   return <>
-    <PageHeading title="Discover jobs" detail="Explore sample roles and compare them with jobs you add." action={<button className="button primary" onClick={onAdd}><Plus size={18} /> Add a job</button>} />
+    <PageHeading title="Discover jobs" detail="Compare roles with your skills and shortlist the opportunities you want to pursue."
+      action={<button className="button primary" onClick={onAdd}><Plus size={17} /> Add a job</button>} />
     <div className="filters">
-      <label className="search"><Search size={19} /><input type="search" aria-label="Search jobs" placeholder="Search job titles, companies, or skills" value={query} onChange={(event) => { setQuery(event.target.value); onSelect(); }} /></label>
+      <label className="search"><Search size={18} /><input type="search" aria-label="Search jobs" placeholder="Search roles, companies, or skills" value={query} onChange={(event) => { setQuery(event.target.value); onSelect(); }} /></label>
       <select aria-label="Job source" value={source} onChange={(event) => { setSource(event.target.value); onSelect(); }}>
-        <option value="all">All sources</option><option value="sample">Sample jobs</option><option value="custom">Jobs I added</option>
+        <option value="all">All opportunities</option><option value="saved">Shortlist</option><option value="sample">Sample jobs</option><option value="custom">Jobs I added</option>
+      </select>
+      <select aria-label="Work arrangement" value={arrangement} onChange={(event) => { setArrangement(event.target.value); onSelect(); }}>
+        <option value="all">Any arrangement</option>{arrangements.map((value) => <option key={value}>{value}</option>)}<option value="unknown">Unspecified</option>
       </select>
     </div>
-    <div className="job-list">
-      {results.map(({ job, score }) => {
-        const application = data.applications.find(({ jobId }) => jobId === job.id);
-        return <article key={job.id} className="panel job-card">
-          <button className="job-row" aria-expanded={selected === job.id} onClick={() => onSelect(selected === job.id ? undefined : job.id)}>
-            <JobMark job={job} /><span className="job-summary"><strong>{job.title}</strong><span>{job.company}{job.location ? ` · ${job.location}` : ""}{job.sample ? " · Sample" : ""}</span></span><FitBadge score={score} />
-          </button>
-          {selected === job.id && <div className="job-detail">
-            <p className="description">{job.description}</p><FitDetails job={job} profile={data.profile} />
-            <div className="row wrap">
-              {application ? <button className="button primary" onClick={() => onTracker(job.id)}>Open in tracker</button> : <button className="button primary" onClick={() => onTrack(job.id)}><Bookmark size={16} /> Save to tracker</button>}
-              <button className="button secondary" onClick={() => onEdit(job)}>Edit job</button>
-            </div>
-          </div>}
-        </article>;
-      })}
-      {!results.length && <p className="panel empty">No jobs match your search.</p>}
-    </div>
+    {results.length ? <div className="discover-grid">
+      <section className="results" aria-label="Job search results">
+        <div className="results-count"><span>{results.length} {results.length === 1 ? "opportunity" : "opportunities"}</span><span>By alignment</span></div>
+        <div className="panel divided result-list">{results.map(({ job: entry, fit }) => <button type="button" className="job-row result-row" key={entry.id} aria-current={entry.id === job?.id ? "true" : undefined} aria-controls="job-inspector" onClick={() => select(entry.id)}>
+          <JobMark job={entry} />
+          <span className="job-summary">
+            <strong>{entry.title}</strong><JobMeta job={entry} />
+            <span className="result-evidence"><FitLabel score={fit.score} />{fit.matched.length > 0 && <span>{fit.matched.slice(0, 2).join(" · ")}</span>}</span>
+          </span>
+        </button>)}</div>
+      </section>
+      {job && <article id="job-inspector" ref={details} tabIndex={-1} className="panel inspector" aria-labelledby="job-title">
+        <header className="inspector-header">
+          <div className="row"><JobMark job={job} /><div><h2 id="job-title">{job.title}</h2><JobMeta job={job} /></div></div>
+          {!workArrangement(job) && <p className="fine">Work arrangement unspecified</p>}
+          <div className="row wrap">
+            {application ? <button className="button primary" onClick={() => onTracker(job.id)}>Open in applications</button> : <button className="button primary" onClick={() => onTrack(job.id)}><Bookmark size={16} /> Save to shortlist</button>}
+            <button className="button secondary" onClick={() => onEdit(job)}>Edit job</button>
+          </div>
+        </header>
+        <FitDetails job={job} profile={data.profile} />
+        <section className="description-section"><h3>About the role</h3><p className="description">{job.description}</p></section>
+      </article>}
+    </div> : <div className="panel empty">
+      <h2>{data.jobs.length ? "No opportunities match" : "Add your first opportunity"}</h2>
+      <p>{data.jobs.length ? "Try a different search or reset the filters." : "Paste a job description to compare its qualifications with your profile."}</p>
+      {data.jobs.length ? <button className="button secondary" onClick={() => { setQuery(""); setSource("all"); setArrangement("all"); onSelect(); }}>Reset filters</button> : <button className="button primary" onClick={onAdd}>Add a job</button>}
+    </div>}
   </>;
 }

@@ -1,4 +1,4 @@
-import type { Job, Profile, Workspace } from "./models";
+import type { Application, Job, Profile, Workspace } from "./models";
 
 const aliases: Record<string, string[]> = {
   "SQL": ["sql", "structured query language"], "Python": ["python"], "Excel": ["excel", "spreadsheets"],
@@ -48,6 +48,25 @@ export function analyzeFit(profile: Profile, job: Job) {
   return { matched, gaps, score };
 }
 
+export function workArrangement(job: Job) {
+  return job.arrangement ?? (/^remote$/i.test(job.location.trim()) ? "Remote" : undefined);
+}
+
+export function applicationAction(application: Application, now = Date.now()) {
+  switch (application.status) {
+    case "Saved": return "Review the role and decide whether to apply.";
+    case "Applied": return followupDue(application, now) ? "Check in on your application." : "Note any response or follow-up date.";
+    case "Interviewing": return "Prepare examples that speak to the role.";
+    case "Offer": return "Review the terms and your response deadline.";
+    case "Rejected": return "Capture anything you’d use in your next application.";
+    case "Closed": return "Keep any notes you want to refer back to.";
+  }
+}
+
+export function followupDue(application: Application, now = Date.now()) {
+  return application.status === "Applied" && now - Date.parse(application.updatedAt) >= 7 * 86400000;
+}
+
 export interface Recommendation {
   title: string;
   detail: string;
@@ -66,7 +85,7 @@ export function recommend(workspace: Workspace, now = Date.now()): Recommendatio
   if (offer) return { title: `Review your offer from ${offer.job.company}`, detail: "Capture decision criteria and any response deadline in your notes.", label: "Review offer", destination: "tracker", jobId: offer.jobId };
   const interview = active.find(({ status }) => status === "Interviewing");
   if (interview) return { title: `Prepare for ${interview.job.company}`, detail: "Review the role and add interview prep notes to your application.", label: "Open application", destination: "tracker", jobId: interview.jobId };
-  const followup = active.find(({ status, updatedAt }) => status === "Applied" && now - Date.parse(updatedAt) >= 7 * 86400000);
+  const followup = active.find((item) => followupDue(item, now));
   if (followup) return { title: `Follow up with ${followup.job.company}`, detail: "This application has been at the Applied stage for at least a week. Check for an update and record any response.", label: "Open application", destination: "tracker", jobId: followup.jobId };
   if (!profile.skills.length) return { title: "Add skills to your profile", detail: "List the tools and qualifications you can demonstrate to get more relevant fit scores.", label: "Edit profile", destination: "profile" };
   const best = jobs.filter((job) => !applications.some(({ jobId, status }) => jobId === job.id && status !== "Saved"))
