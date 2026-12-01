@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title description">
+  <title id="title">JobPilot — Make your next move count.</title>
+  <desc id="description">A warm editorial banner with the JobPilot navigation mark and forest-green wordmark.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="350" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="350" fill="#F7F7F2"/>
+    <path fill="#202E28" d="M851 0h349v350H710z"/>
+    <path fill="#DCE9DE" d="M815 0h36L710 350h-36z"/>
+    <path fill="none" stroke="#A9C4B3" stroke-width="1.5" opacity=".44" d="M960 0v350M850 175h350m-240-110a110 110 0 1 0 0 220 110 110 0 0 0 0-220z"/>
+    <path fill="none" stroke="#DCE9DE" stroke-width="4" stroke-linejoin="round" d="m1020 115-32 115-25-51-52-25 109-39Z"/>
+    <rect x="65" y="49" width="43" height="43" rx="10" fill="#202E28"/>
+    <path fill="none" stroke="#DCE9DE" stroke-width="1.8" stroke-linejoin="round" d="m97 60-6.2 21-4.1-10.7L76 66.6 97 60Z"/>
+    <text x="122" y="79" font-family="system-ui, sans-serif" font-size="27" font-weight="700" letter-spacing="-1.4" fill="#202E28">JobPilot</text>
+    <text x="63" y="165" font-family="Georgia, serif" font-size="64" letter-spacing="-3" fill="#202E28">
+      <tspan x="63">Make your next</tspan><tspan x="63" dy="69">move count.</tspan>
+    </text>
+    <path d="M65 287h420" stroke="#BACDBD"/>
+    <text x="65" y="316" font-family="system-ui, sans-serif" font-size="15" font-weight="550" letter-spacing=".3" fill="#56665D">Cornell Tech Product Studio · Team 105</text>
+  </g>
+</svg>
