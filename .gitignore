@@ -1,0 +1,23 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+.jobpilot-runtime/
+
+# Local credentials and private exports
+.npmrc
+.netrc
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+credentials*.json
+service-account*.json
+secrets/
+private/
+*.sqlite*
+.DS_Store
