@@ -85,16 +85,6 @@ Run `npm run lint`, `npm run typecheck`, and `npm run build` before review. To s
 
 On Apple Silicon, `node -p process.arch` should print `arm64` when running natively. After switching Node architectures, rerun `npm ci --include=optional` to restore the matching native packages. If a stale build still reports a missing module, stop Next.js, remove the generated `.next` directory, and restart.
 
-## Working as a team
-
-Create a feature branch from current `main`, run the checks above, push with `git push -u origin HEAD`, and open a pull request targeting `main`. Describe how you verified the change and request a teammate’s review.
-
-```sh
-git switch main
-git pull --ff-only
-git switch -c feature/short-description
-```
-
 ## MVP boundaries and roadmap
 
 | Today | Future exploration |
@@ -103,4 +93,3 @@ git switch -c feature/short-description
 | Fit uses deterministic skill matching and a small alias dictionary. Fit percentages describe qualification coverage. | Recognize more equivalent skills and show where extraction is uncertain. |
 | Progress relies on stages and notes in one browser. | Explore optional sync, export, and user-defined follow-up dates. |
 
-Built by **Cornell Tech Product Studio · Team 105**.
