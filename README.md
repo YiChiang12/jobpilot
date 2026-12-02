@@ -41,9 +41,9 @@ JobPilot helps early-career job seekers decide which roles are worth pursuing an
 
 ### How JobPilot supports a decision
 
-- **Traceable fit.** Alignment shows the share of listed qualifications matched to your saved skills. Preferred qualifications are assessed separately. Roles without scored qualifications remain unscored.
-- **Prioritization after you apply.** The dashboard considers offers, interviews, and applications that have been at the Applied stage for seven days before recommending another eligible role.
-- **A shortlist that carries forward.** Saved jobs become tracker entries. Updates to stages and notes stay with the role in the same browser.
+- **Traceable fit.** Alignment shows the share of listed qualifications matched to your saved skills. Preferred qualifications are assessed separately. Roles without scored qualifications remain unscored
+- **Prioritization after you apply.** The dashboard considers offers, interviews, and applications that have been at the Applied stage for seven days before recommending another eligible role
+- **A shortlist that carries forward.** Saved jobs become tracker entries. Updates to stages and notes stay with the role in the same browser
 
 ```mermaid
 flowchart LR
