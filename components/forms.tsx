@@ -17,10 +17,30 @@ export function ProfileForm({ profile, onSave }: { profile: Profile; onSave: (pr
       </div>
     </section>
     {editing ? <ProfileEditor profile={profile} onCancel={() => setEditing(false)} onSave={(next) => { onSave(next); setEditing(false); }} />
-      : <section className="panel profile-skills">
-        <h2>Skills</h2><p>JobPilot compares these skills with the qualifications listed for each role.</p>
-        {profile.skills.length ? <ul className="skill-list">{profile.skills.map((skill) => <li className="skill" key={skill}>{skill}</li>)}</ul> : <p>Add skills you can demonstrate to see where you align with a role.</p>}
-      </section>}
+      : <>
+        {profile.summary && <section className="panel profile-section"><h2>Summary</h2><p className="profile-summary-text">{profile.summary}</p></section>}
+        {profile.experience && profile.experience.length > 0 && <section className="panel profile-section">
+          <h2>Experience</h2>
+          <ul className="experience-list">{profile.experience.map((exp, i) => <li key={i} className="experience-item">
+            <div className="experience-meta">
+              <span className="experience-role">{exp.role} · {exp.company}</span>
+              <span className="experience-period">{exp.period}</span>
+            </div>
+            <p className="experience-desc">{exp.description}</p>
+          </li>)}</ul>
+        </section>}
+        {profile.education && profile.education.length > 0 && <section className="panel profile-section">
+          <h2>Education</h2>
+          <ul className="education-list">{profile.education.map((edu, i) => <li key={i} className="education-item">
+            <span className="education-degree">{edu.degree} · {edu.school}</span>
+            <span className="education-year">{edu.year}</span>
+          </li>)}</ul>
+        </section>}
+        <section className="panel profile-skills">
+          <h2>Skills</h2><p>JobPilot compares these skills with the qualifications listed for each role.</p>
+          {profile.skills.length ? <ul className="skill-list">{profile.skills.map((skill) => <li className="skill" key={skill}>{skill}</li>)}</ul> : <p>Add skills you can demonstrate to see where you align with a role.</p>}
+        </section>
+      </>}
   </>;
 }
 

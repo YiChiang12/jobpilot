@@ -1,11 +1,11 @@
-import { Bookmark, Compass, Plus } from "lucide-react";
+import { Bookmark, Compass, Mail, Plus } from "lucide-react";
 import { analyzeFit, followupDue, recommend } from "@/lib/analysis";
 import { statuses, type Workspace } from "@/lib/models";
 import { FitLabel, JobMark, JobMeta, PageHeading, StatusDot } from "./ui";
 
-export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommendation }: {
+export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommendation, onInbox, pendingEmails }: {
   data: Workspace; onBrowse: () => void; onAdd: () => void; onJob: (id: string) => void; onTracker: (id?: string) => void;
-  onRecommendation: (action: ReturnType<typeof recommend>) => void;
+  onRecommendation: (action: ReturnType<typeof recommend>) => void; onInbox: () => void; pendingEmails: number;
 }) {
   const { profile, jobs, applications } = data;
   const ranked = jobs.filter((job) => !applications.some((entry) => entry.jobId === job.id && entry.status !== "Saved"))
@@ -62,6 +62,15 @@ export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommend
           <h2>Follow-ups to consider</h2>
           <p>These applications have been at the Applied stage for at least a week.</p>
           {followups.map((job) => <button className="button text-button" key={job.id} onClick={() => onTracker(job.id)}>{job.company}{job.sample ? " · Sample" : ""}</button>)}
+        </section>}
+        {pendingEmails > 0 && <section className="panel inbox-nudge" onClick={onInbox}>
+          <div className="inbox-nudge-inner">
+            <span className="inbox-nudge-icon"><Mail size={18} /></span>
+            <div>
+              <strong>{pendingEmails} new {pendingEmails === 1 ? "update" : "updates"} in your inbox</strong>
+              <p>JobPilot detected application updates from your Gmail. Tap to review.</p>
+            </div>
+          </div>
         </section>}
       </aside>
     </div>

@@ -66,6 +66,13 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
             <button className="button secondary" onClick={() => onEdit(job)}>Edit job</button>
           </div>
         </header>
+        {job.contactName && <section className="contact-section">
+          <h3>Recruiter</h3>
+          <div className="contact-card">
+            <div><strong className="contact-name">{job.contactName}</strong><span className="contact-title">{job.contactTitle}</span></div>
+            {job.contactUrl && <a className="button secondary" href={job.contactUrl} target="_blank" rel="noreferrer">Connect on LinkedIn</a>}
+          </div>
+        </section>}
         <FitDetails job={job} profile={data.profile} />
         <section className="description-section"><h3>About the role</h3><p className="description">{job.description}</p></section>
       </article>}
