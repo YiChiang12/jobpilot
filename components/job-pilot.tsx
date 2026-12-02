@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, Check, ClipboardList, LayoutDashboard, Navigation, UserRound } from "lucide-react";
-import type { Application, Job, Workspace } from "@/lib/models";
-import { sampleWorkspace } from "@/lib/sample";
+import { BriefcaseBusiness, Check, ClipboardList, LayoutDashboard, Mail, Navigation, UserRound } from "lucide-react";
+import type { Application, EmailNotification, Job, Workspace } from "@/lib/models";
+import { sampleEmails, sampleWorkspace } from "@/lib/sample";
 import { readWorkspace, writeWorkspace } from "@/lib/storage";
 import { Dashboard } from "./dashboard";
 import { JobForm, ProfileForm } from "./forms";
+import { Inbox } from "./inbox";
 import { Jobs } from "./jobs";
 import { Tracker } from "./tracker";
 import { initials, PageHeading } from "./ui";
@@ -16,11 +17,13 @@ const navigation = [
   { key: "jobs", label: "Discover Jobs", icon: BriefcaseBusiness },
   { key: "tracker", label: "Applications", icon: ClipboardList },
   { key: "profile", label: "My Profile", icon: UserRound },
+  { key: "inbox", label: "Inbox", icon: Mail },
 ] as const;
 type View = typeof navigation[number]["key"];
 
 export function JobPilot() {
   const [data, setData] = useState<Workspace | null>(null);
+  const [emails, setEmails] = useState<EmailNotification[]>(sampleEmails);
   const [view, setView] = useState<View>("dashboard");
   const [selected, setSelected] = useState<string>();
   const [editor, setEditor] = useState<{ job?: Job } | null>(null);
@@ -86,24 +89,38 @@ export function JobPilot() {
     } : entry) }, update.status ? "Application status updated." : "Notes saved.");
   }
 
+  function handleEmailUpdate(notification: EmailNotification) {
+    updateApplication(notification.jobId, { status: notification.detectedStatus });
+    setEmails((prev) => prev.map((e) => e.id === notification.id ? { ...e, applied: true } : e));
+  }
+
+  const pendingEmails = emails.filter((e) => !e.applied).length;
+
   return <div className="shell">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
       <button className="brand" onClick={() => navigate("dashboard")}><span className="brand-icon"><Navigation size={20} strokeWidth={1.8} /></span><span>JobPilot</span></button>
-      <nav aria-label="Workspace">{navigation.map(({ key, label, icon: Icon }) => <button key={key} className="nav-item" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}><Icon size={19} /><span>{label}</span></button>)}</nav>
+      <nav aria-label="Workspace">{navigation.map(({ key, label, icon: Icon }) => <button key={key} className="nav-item" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>
+        <span className="nav-icon-wrap">
+          <Icon size={19} />
+          {key === "inbox" && pendingEmails > 0 && <span className="nav-badge">{pendingEmails}</span>}
+        </span>
+        <span>{label}</span>
+      </button>)}</nav>
       <button className="sidebar-profile" onClick={() => navigate("profile")}><span className="avatar" aria-hidden>{initials(profile.name)}</span><span><strong>{profile.name}</strong><small>{profile.target || "My profile"}</small></span></button>
     </aside>
     <div className="workspace">
       <main className="main" id="main-content" tabIndex={-1}>
         {storageWarning && <p className="notice" role="alert">{storageWarning}</p>}
         {feedback && <p className="notice success" role="status"><Check size={17} aria-hidden />{feedback}</p>}
-        {view === "dashboard" && <Dashboard data={data} onBrowse={() => navigate("jobs")} onAdd={() => openEditor()} onJob={(id) => navigate("jobs", id)} onTracker={(id) => navigate("tracker", id)} onRecommendation={(action) => navigate(action.destination, action.jobId)} />}
+        {view === "dashboard" && <Dashboard data={data} onBrowse={() => navigate("jobs")} onAdd={() => openEditor()} onJob={(id) => navigate("jobs", id)} onTracker={(id) => navigate("tracker", id)} onRecommendation={(action) => navigate(action.destination, action.jobId)} onInbox={() => navigate("inbox")} pendingEmails={pendingEmails} />}
         {view === "jobs" && (editor ? <>
           <PageHeading title={editor.job ? "Edit job" : "Analyze a job"} detail="Review the qualifications used to calculate your fit." />
           <JobForm job={editor.job} profile={profile} onSave={saveJob} onCancel={() => navigate("jobs", editor.job?.id)} />
         </> : <Jobs data={data} selected={selected} onSelect={setSelected} onAdd={() => openEditor()} onEdit={openEditor} onTrack={trackJob} onTracker={(id) => navigate("tracker", id)} />)}
         {view === "tracker" && <Tracker data={data} selected={selected} onSelect={setSelected} onUpdate={updateApplication} onBrowse={() => navigate("jobs")} onJob={(id) => navigate("jobs", id)} />}
         {view === "profile" && <ProfileForm profile={profile} onSave={(candidate) => commit({ ...data, profile: candidate }, "Profile saved. Job fit scores are up to date.")} />}
+        {view === "inbox" && <Inbox emails={emails} onUpdateStatus={handleEmailUpdate} />}
       </main>
       <footer className="footer">JobPilot · Cornell Tech Product Studio</footer>
     </div>

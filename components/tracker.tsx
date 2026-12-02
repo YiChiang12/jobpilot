@@ -1,10 +1,33 @@
 import { analyzeFit, applicationAction } from "@/lib/analysis";
+import { getNextSteps } from "@/lib/actions";
 import { statuses, type Application, type Status, type Workspace } from "@/lib/models";
+import { BookOpen, ExternalLink, MessageSquare, Users } from "lucide-react";
 import { useState } from "react";
 import { FitLabel, JobMark, JobMeta, PageHeading, StatusDot } from "./ui";
 
 type Update = Partial<Pick<Application, "status" | "notes">>;
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+const stepIcon = { connect: ExternalLink, learn: BookOpen, followup: MessageSquare, prepare: MessageSquare, referral: Users };
+const stepColor = { connect: "#dce9de", learn: "#e8e4f7", followup: "#fdf3e3", prepare: "#fdf3e3", referral: "#e8f0fb" };
+const stepInk = { connect: "#335947", learn: "#4a3d7a", followup: "#7a5222", prepare: "#7a5222", referral: "#1e4a85" };
+
+function ActionCards({ jobId, status }: { jobId: string; status: Status }) {
+  const steps = getNextSteps(jobId, status);
+  if (!steps.length) return null;
+  return <div className="action-cards">
+    <h4>Your next steps</h4>
+    {steps.map((step, i) => {
+      const Icon = stepIcon[step.type];
+      const content = <><span className="action-card-icon" style={{ background: stepColor[step.type], color: stepInk[step.type] }}><Icon size={15} /></span>
+        <span className="action-card-body"><span className="action-card-label">{step.label}</span><span className="action-card-detail">{step.detail}</span></span>
+        {step.url && <ExternalLink size={14} style={{ color: "var(--muted)", flexShrink: 0 }} />}</>;
+      return step.url
+        ? <a key={i} className="action-card" href={step.url} target="_blank" rel="noreferrer">{content}</a>
+        : <div key={i} className="action-card">{content}</div>;
+    })}
+  </div>;
+}
 
 function Notes({ application, onUpdate }: { application: Application; onUpdate: (data: Update) => void }) {
   return <form className="notes" onSubmit={(event) => {
@@ -55,6 +78,7 @@ export function Tracker({ data, selected, onSelect, onUpdate, onBrowse, onJob }:
             </div>
           </div>
           {selected === job.id && <div id={`notes-${job.id}`} className="tracker-details">
+            <ActionCards jobId={job.id} status={application.status} />
             <Notes application={application} onUpdate={(update) => onUpdate(job.id, update)} />
             <button className="button text-button" onClick={() => onJob(job.id)}>Review job fit</button>
           </div>}
