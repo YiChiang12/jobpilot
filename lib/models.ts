@@ -30,14 +30,12 @@ export interface Job {
   company: string;
   location: string;
   description: string;
-  qualifications: string[];
+  qualifications?: string[];
   arrangement?: typeof arrangements[number];
   requiredQualifications?: string[];
   preferredQualifications?: string[];
   sample: boolean;
-  contactName?: string;
-  contactTitle?: string;
-  contactUrl?: string;
+  archived?: boolean;
 }
 
 export const statuses = ["Saved", "Applied", "Interviewing", "Offer", "Rejected", "Closed"] as const;
@@ -48,6 +46,7 @@ export interface Application {
   status: Status;
   updatedAt: string;
   notes: string;
+  reachedInterview?: boolean;
 }
 
 export interface EmailNotification {
@@ -65,4 +64,5 @@ export interface Workspace {
   profile: Profile;
   jobs: Job[];
   applications: Application[];
+  confirmedEmailIds?: string[];
 }

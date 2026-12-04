@@ -41,9 +41,9 @@ JobPilot helps early-career job seekers decide which roles are worth pursuing an
 
 ### How JobPilot supports a decision
 
-- **Traceable fit.** Alignment shows the share of listed qualifications matched to your saved skills. Preferred qualifications are assessed separately. Roles without scored qualifications remain unscored
+- **Traceable fit and ranking.** Required and preferred qualification coverage contribute 80% and 20% when both are available. Discover Jobs compares profile-only and history-aware order and explains each adjustment.
 - **Prioritization after you apply.** The dashboard considers offers, interviews, and applications that have been at the Applied stage for seven days before recommending another eligible role
-- **A shortlist that carries forward.** Saved jobs become tracker entries. Updates to stages and notes stay with the role in the same browser
+- **A shortlist that carries forward.** Saved jobs become tracker entries. Manual stage changes and confirmed simulated Inbox events update the same application record in the browser.
 
 ```mermaid
 flowchart LR
@@ -61,8 +61,10 @@ flowchart LR
 ```mermaid
 flowchart TB
     route["Next.js App Router · app/page.tsx"] --> shell["React client workspace · components/job-pilot.tsx"]
-    shell --> views["Dashboard · Discover Jobs and Fit · Applications · My Profile"]
-    views --> rules["Qualification detection, fit scoring, and next-action rules · lib/analysis.ts"]
+    shell --> views["Dashboard · Discover Jobs and Fit · Applications · My Profile · Inbox"]
+    views --> rules["Fit · lib/analysis.ts · Ranking · lib/ranking.ts · Next actions · lib/actions.ts"]
+    views --> changes["Status and Inbox confirmation · lib/applications.ts"]
+    changes --> shell
     shell <-->|Load and save| persistence["Persistence adapter · lib/storage.ts"]
     persistence <-->|Versioned JSON| local["Browser localStorage"]
     sample["Fictional starter data · lib/sample.ts"] -->|First launch| persistence
@@ -79,9 +81,9 @@ npm ci --include=optional
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). A fresh browser profile starts with a sample candidate and three fictional jobs. The app needs no credentials, API keys, or database.
+Open [localhost:3000](http://localhost:3000). A fresh browser starts with a synthetic candidate, sample jobs, and sample application history. My Profile → Load demo dataset asks for confirmation and keeps a copy of the previous saved workspace under the `jobpilot.workspace.v1.backup.*` localStorage keys. The Inbox uses simulated events and the app runs without external credentials or services.
 
-Run `npm run lint`, `npm run typecheck`, and `npm run build` before review. To serve the production build locally, run `npm start`.
+Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` before review. To serve the production build locally, run `npm start`.
 
 On Apple Silicon, `node -p process.arch` should print `arm64` when running natively. After switching Node architectures, rerun `npm ci --include=optional` to restore the matching native packages. If a stale build still reports a missing module, stop Next.js, remove the generated `.next` directory, and restart.
 

@@ -229,11 +229,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 .education-year { color: var(--muted); font-size: .8125rem; white-space: nowrap; }
 
 /* Contact section in job inspector */
-.contact-section { padding: clamp(15px, 2.4vw, 25px); border-bottom: 1px solid var(--line); }
-.contact-section h3 { margin-bottom: 11px; }
-.contact-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.contact-name { display: block; font-size: .9375rem; }
-.contact-title { display: block; color: var(--muted); font-size: .8125rem; margin-top: 2px; }
+.ranking-details { padding: clamp(15px, 2.4vw, 25px); border-bottom: 1px solid var(--line); }
+.ranking-details h3 { margin-bottom: 11px; }
 
 /* Action cards in tracker */
 .action-cards { display: grid; gap: 8px; margin-bottom: 14px; }

@@ -1,20 +1,21 @@
 import { Bookmark, Compass, Mail, Plus } from "lucide-react";
-import { analyzeFit, followupDue, recommend } from "@/lib/analysis";
+import { followupDue } from "@/lib/analysis";
+import { recommend } from "@/lib/actions";
+import { rankJobs, type RankingMode } from "@/lib/ranking";
 import { statuses, type Workspace } from "@/lib/models";
 import { FitLabel, JobMark, JobMeta, PageHeading, StatusDot } from "./ui";
 
-export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommendation, onInbox, pendingEmails }: {
+export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommendation, onInbox, pendingEmails, mode }: {
+  mode: RankingMode;
   data: Workspace; onBrowse: () => void; onAdd: () => void; onJob: (id: string) => void; onTracker: (id?: string) => void;
   onRecommendation: (action: ReturnType<typeof recommend>) => void; onInbox: () => void; pendingEmails: number;
 }) {
   const { profile, jobs, applications } = data;
-  const ranked = jobs.filter((job) => !applications.some((entry) => entry.jobId === job.id && entry.status !== "Saved"))
-    .map((job) => ({ job, fit: analyzeFit(profile, job) }))
-    .filter(({ fit }) => fit.matched.length > 0)
-    .sort((a, b) => (b.fit.score ?? -1) - (a.fit.score ?? -1));
+  const ranked = rankJobs(data, mode)
+    .filter(({ job, fit }) => (fit.score ?? 0) > 0 && !applications.some((entry) => entry.jobId === job.id && entry.status !== "Saved"));
   const saved = applications.filter(({ status }) => status === "Saved").length;
   const active = applications.filter(({ status }) => status === "Applied" || status === "Interviewing" || status === "Offer").length;
-  const action = recommend(data);
+  const action = recommend(data, mode);
   const actionJob = jobs.find(({ id }) => id === action.jobId);
   const followups = applications.filter((entry) => followupDue(entry)).flatMap((entry) => {
     const job = jobs.find(({ id }) => id === entry.jobId);
@@ -63,12 +64,12 @@ export function Dashboard({ data, onBrowse, onAdd, onJob, onTracker, onRecommend
           <p>These applications have been at the Applied stage for at least a week.</p>
           {followups.map((job) => <button className="button text-button" key={job.id} onClick={() => onTracker(job.id)}>{job.company}{job.sample ? " · Sample" : ""}</button>)}
         </section>}
-        {pendingEmails > 0 && <section className="panel inbox-nudge" onClick={onInbox}>
+        {pendingEmails > 0 && <section className="panel inbox-nudge">
           <div className="inbox-nudge-inner">
             <span className="inbox-nudge-icon"><Mail size={18} /></span>
             <div>
-              <strong>{pendingEmails} new {pendingEmails === 1 ? "update" : "updates"} in your inbox</strong>
-              <p>JobPilot detected application updates from your Gmail. Tap to review.</p>
+              <button className="button text-button" onClick={onInbox}>{pendingEmails} simulated {pendingEmails === 1 ? "update" : "updates"} in your inbox</button>
+              <p>Review simulated application updates.</p>
             </div>
           </div>
         </section>}

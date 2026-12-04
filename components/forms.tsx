@@ -89,7 +89,7 @@ function ProfileEditor({ profile, onCancel, onSave }: { profile: Profile; onCanc
 
 export function JobForm({ job, profile, onSave, onCancel }: { job?: Job; profile: Profile; onSave: (job: Job) => void; onCancel: () => void }) {
   const [description, setDescription] = useState(job?.description ?? "");
-  const [qualifications, setQualifications] = useState(job?.qualifications.filter((item) => !job.requiredQualifications?.includes(item)).join(", ") ?? "");
+  const [qualifications, setQualifications] = useState(job?.qualifications?.filter((item) => !job.requiredQualifications?.includes(item)).join(", ") ?? "");
   const [qualificationsEdited, setQualificationsEdited] = useState(false);
   const [hint, setHint] = useState("");
   const [error, setError] = useState("");
@@ -108,6 +108,7 @@ export function JobForm({ job, profile, onSave, onCancel }: { job?: Job; profile
     // Explicit priorities take precedence over extracted or unclassified qualifications.
     const classified = uniqueList([...required, ...preferred, ...listed].join("\n"));
     onSave({
+      ...job,
       id: job?.id ?? crypto.randomUUID(), title, company, location: String(data.get("location")).trim(),
       description: description.trim(), sample: job?.sample ?? false,
       arrangement: arrangements.find((value) => value === data.get("arrangement")),

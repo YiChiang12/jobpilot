@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import { Bookmark, Plus, Search } from "lucide-react";
-import { analyzeFit, workArrangement } from "@/lib/analysis";
+import { workArrangement } from "@/lib/analysis";
+import { rankJobs, rankingExplanation, type RankingMode } from "@/lib/ranking";
 import { arrangements, type Job, type Workspace } from "@/lib/models";
 import { FitDetails, FitLabel, JobMark, JobMeta, PageHeading } from "./ui";
 
-export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTracker }: {
+export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTracker, mode, onMode }: {
+  mode: RankingMode; onMode: (mode: RankingMode) => void;
   data: Workspace; selected?: string; onSelect: (id?: string) => void; onAdd: () => void;
   onEdit: (job: Job) => void; onTrack: (id: string) => void; onTracker: (id: string) => void;
 }) {
@@ -12,16 +14,16 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
   const [source, setSource] = useState("all");
   const [arrangement, setArrangement] = useState("all");
   const details = useRef<HTMLElement>(null);
-  const results = data.jobs.map((job) => ({ job, fit: analyzeFit(data.profile, job) }))
+  const results = rankJobs(data, mode)
     .filter(({ job }) => {
       const application = data.applications.find((entry) => entry.jobId === job.id);
       const matchesSource = source === "all" || (source === "saved" ? application?.status === "Saved" : job.sample === (source === "sample"));
       const matchesArrangement = arrangement === "all" || (workArrangement(job) ?? "unknown") === arrangement;
-      const searchable = [job.title, job.company, job.location, ...job.qualifications, ...(job.preferredQualifications ?? [])];
+      const searchable = [job.title, job.company, job.location, ...(job.qualifications ?? []), ...(job.requiredQualifications ?? []), ...(job.preferredQualifications ?? [])];
       return matchesSource && matchesArrangement && searchable.some((item) => item.toLowerCase().includes(query.trim().toLowerCase()));
-    })
-    .sort((a, b) => (b.fit.score ?? -1) - (a.fit.score ?? -1));
-  const job = (results.find(({ job }) => job.id === selected) ?? results[0])?.job;
+    });
+  const ranked = results.find(({ job }) => job.id === selected) ?? results[0];
+  const job = ranked?.job;
   const application = data.applications.find((entry) => job && entry.jobId === job.id);
 
   function select(id: string) {
@@ -45,19 +47,22 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
       <select aria-label="Work arrangement" value={arrangement} onChange={(event) => { setArrangement(event.target.value); onSelect(); }}>
         <option value="all">Any arrangement</option>{arrangements.map((value) => <option key={value}>{value}</option>)}<option value="unknown">Unspecified</option>
       </select>
+      <select aria-label="Ranking mode" value={mode} onChange={(event) => onMode(event.target.value as RankingMode)}>
+        <option value="profile">Profile-only ranking</option><option value="history">History-aware ranking</option>
+      </select>
     </div>
     {results.length ? <div className="discover-grid">
       <section className="results" aria-label="Job search results">
-        <div className="results-count"><span>{results.length} {results.length === 1 ? "opportunity" : "opportunities"}</span><span>By alignment</span></div>
-        <div className="panel divided result-list">{results.map(({ job: entry, fit }) => <button type="button" className="job-row result-row" key={entry.id} aria-current={entry.id === job?.id ? "true" : undefined} aria-controls="job-inspector" onClick={() => select(entry.id)}>
+        <div className="results-count"><span>{results.length} {results.length === 1 ? "opportunity" : "opportunities"}</span><span>{mode === "history" ? "By ranking score" : "By profile fit"}</span></div>
+        <div className="panel divided result-list">{results.map(({ job: entry, fit, score }) => <button type="button" className="job-row result-row" key={entry.id} aria-current={entry.id === job?.id ? "true" : undefined} aria-controls="job-inspector" onClick={() => select(entry.id)}>
           <JobMark job={entry} />
           <span className="job-summary">
             <strong>{entry.title}</strong><JobMeta job={entry} />
-            <span className="result-evidence"><FitLabel score={fit.score} />{fit.matched.length > 0 && <span>{fit.matched.slice(0, 2).join(" · ")}</span>}</span>
+            <span className="result-evidence"><FitLabel score={fit.score} />{mode === "history" && score !== null && <span>{score.toFixed(2)} ranking</span>}{fit.matched.length > 0 && <span>{fit.matched.slice(0, 2).join(" · ")}</span>}</span>
           </span>
         </button>)}</div>
       </section>
-      {job && <article id="job-inspector" ref={details} tabIndex={-1} className="panel inspector" aria-labelledby="job-title">
+      {job && ranked && <article id="job-inspector" ref={details} tabIndex={-1} className="panel inspector" aria-labelledby="job-title">
         <header className="inspector-header">
           <div className="row"><JobMark job={job} /><div><h2 id="job-title">{job.title}</h2><JobMeta job={job} /></div></div>
           {!workArrangement(job) && <p className="fine">Work arrangement unspecified</p>}
@@ -66,13 +71,10 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
             <button className="button secondary" onClick={() => onEdit(job)}>Edit job</button>
           </div>
         </header>
-        {job.contactName && <section className="contact-section">
-          <h3>Recruiter</h3>
-          <div className="contact-card">
-            <div><strong className="contact-name">{job.contactName}</strong><span className="contact-title">{job.contactTitle}</span></div>
-            {job.contactUrl && <a className="button secondary" href={job.contactUrl} target="_blank" rel="noreferrer">Connect on LinkedIn</a>}
-          </div>
-        </section>}
+        <section className="ranking-details" aria-label="Ranking explanation">
+          <h3>{ranked.score === null ? "Ranking score unavailable" : `Ranking score ${ranked.score.toFixed(2)}/100`}</h3>
+          <p>{rankingExplanation(ranked, mode)}</p>
+        </section>
         <FitDetails job={job} profile={data.profile} />
         <section className="description-section"><h3>About the role</h3><p className="description">{job.description}</p></section>
       </article>}
