@@ -1,3 +1,4 @@
+import { isStepStatus } from "./ai";
 import { analyzeFit, followupDue } from "./analysis";
 import type { Application, Job, Workspace } from "./models";
 import { rankJobs, relevantHistory, type RankingMode } from "./ranking";
@@ -9,6 +10,14 @@ export interface NextStep {
 }
 
 export function getNextSteps(workspace: Workspace, job: Job, application: Application, now = Date.now()): NextStep[] {
+  const rules = ruleBasedSteps(workspace, job, application, now);
+  const ai = workspace.analyses?.[job.id]?.nextSteps;
+  if (!ai || !isStepStatus(application.status) || !ai[application.status].length) return rules;
+  // AI steps are specific to the role. A follow-up that is due still comes first.
+  return [...rules.filter((step) => step.type === "followup"), ...ai[application.status]];
+}
+
+function ruleBasedSteps(workspace: Workspace, job: Job, application: Application, now: number): NextStep[] {
   const fit = analyzeFit(workspace.profile, job);
   const history = relevantHistory(workspace, job);
   const required = fit.requirements.gaps.slice(0, 2).join(" and ");

@@ -85,6 +85,16 @@ Open [localhost:3000](http://localhost:3000). A fresh browser starts with a synt
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` before review. To serve the production build locally, run `npm start`.
 
+### Optional AI fit analysis
+
+Discover Jobs has an **Analyze with AI** panel that reads the full job description and your profile, cites evidence for each match, suggests how to address gaps, and generates next steps for the Saved, Applied, and Interviewing stages. The app works without it. To turn it on, create `.env.local` in the project root and restart `npm run dev`:
+
+```sh
+GEMINI_API_KEY=your-key
+```
+
+`ANTHROPIC_API_KEY` works too. The key stays on the server in `app/api/analyze/route.ts`, and results are stored with the workspace in the browser. Optional settings: `AI_PROVIDER` (`gemini` or `claude`), `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, and `ANTHROPIC_MODEL`. Ranking and the fit percentage in lists still use the deterministic score.
+
 On Apple Silicon, `node -p process.arch` should print `arm64` when running natively. After switching Node architectures, rerun `npm ci --include=optional` to restore the matching native packages. If a stale build still reports a missing module, stop Next.js, remove the generated `.next` directory, and restart.
 
 ## MVP boundaries and roadmap

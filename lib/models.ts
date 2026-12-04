@@ -1,3 +1,5 @@
+import type { StoredAnalysis } from "./ai";
+
 export interface Experience {
   company: string;
   role: string;
@@ -65,4 +67,5 @@ export interface Workspace {
   jobs: Job[];
   applications: Application[];
   confirmedEmailIds?: string[];
+  analyses?: Record<string, StoredAnalysis>;
 }

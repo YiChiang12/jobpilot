@@ -2,13 +2,16 @@ import { useRef, useState } from "react";
 import { Bookmark, Plus, Search } from "lucide-react";
 import { workArrangement } from "@/lib/analysis";
 import { rankJobs, rankingExplanation, type RankingMode } from "@/lib/ranking";
+import type { StoredAnalysis } from "@/lib/ai";
 import { arrangements, type Job, type Workspace } from "@/lib/models";
+import { AiFit } from "./ai-fit";
 import { FitDetails, FitLabel, JobMark, JobMeta, PageHeading } from "./ui";
 
-export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTracker, mode, onMode }: {
+export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTracker, mode, onMode, onAnalyzed }: {
   mode: RankingMode; onMode: (mode: RankingMode) => void;
   data: Workspace; selected?: string; onSelect: (id?: string) => void; onAdd: () => void;
   onEdit: (job: Job) => void; onTrack: (id: string) => void; onTracker: (id: string) => void;
+  onAnalyzed: (jobId: string, analysis: StoredAnalysis) => void;
 }) {
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
@@ -75,6 +78,7 @@ export function Jobs({ data, selected, onSelect, onAdd, onEdit, onTrack, onTrack
           <h3>{ranked.score === null ? "Ranking score unavailable" : `Ranking score ${ranked.score.toFixed(2)}/100`}</h3>
           <p>{rankingExplanation(ranked, mode)}</p>
         </section>
+        <AiFit key={job.id} job={job} profile={data.profile} analysis={data.analyses?.[job.id]} onAnalyzed={(analysis) => onAnalyzed(job.id, analysis)} />
         <FitDetails job={job} profile={data.profile} />
         <section className="description-section"><h3>About the role</h3><p className="description">{job.description}</p></section>
       </article>}

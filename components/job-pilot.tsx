@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, Check, ClipboardList, LayoutDashboard, Mail, Navigation, UserRound } from "lucide-react";
+import type { StoredAnalysis } from "@/lib/ai";
 import type { EmailNotification, Job, Workspace } from "@/lib/models";
 import { sampleEmails, sampleWorkspace } from "@/lib/sample";
 import { confirmEmail, updateApplication, type ApplicationUpdate } from "@/lib/applications";
@@ -89,6 +90,10 @@ export function JobPilot() {
     commit(updateApplication(workspace, jobId, update), update.status ? "Application status updated." : "Notes saved.");
   }
 
+  function saveAnalysis(jobId: string, analysis: StoredAnalysis) {
+    commit({ ...workspace, analyses: { ...workspace.analyses, [jobId]: analysis } }, "AI analysis ready. Next steps are up to date.");
+  }
+
   function handleEmailUpdate(notification: EmailNotification) {
     const next = confirmEmail(workspace, notification);
     if (next !== workspace) commit(next, "Simulated update confirmed. Rankings and next steps are up to date.");
@@ -131,7 +136,7 @@ export function JobPilot() {
         {view === "jobs" && (editor ? <>
           <PageHeading title={editor.job ? "Edit job" : "Analyze a job"} detail="Review the qualifications used to calculate your fit." />
           <JobForm job={editor.job} profile={profile} onSave={saveJob} onCancel={() => navigate("jobs", editor.job?.id)} />
-        </> : <Jobs data={data} mode={mode} onMode={setMode} selected={selected} onSelect={setSelected} onAdd={() => openEditor()} onEdit={openEditor} onTrack={trackJob} onTracker={(id) => navigate("tracker", id)} />)}
+        </> : <Jobs data={data} mode={mode} onMode={setMode} selected={selected} onSelect={setSelected} onAdd={() => openEditor()} onEdit={openEditor} onTrack={trackJob} onTracker={(id) => navigate("tracker", id)} onAnalyzed={saveAnalysis} />)}
         {view === "tracker" && <Tracker data={data} selected={selected} onSelect={setSelected} onUpdate={handleApplicationUpdate} onBrowse={() => navigate("jobs")} onJob={(id) => navigate("jobs", id)} />}
         {view === "profile" && <><ProfileForm profile={profile} onSave={(candidate) => commit({ ...data, profile: candidate }, "Profile saved. Job fit scores are up to date.")} /><button className="button secondary" onClick={resetDemo}>Load demo dataset</button></>}
         {view === "inbox" && <Inbox emails={emails} onUpdateStatus={handleEmailUpdate} onApplication={(id) => navigate("tracker", id)} />}

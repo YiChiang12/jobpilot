@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getNextSteps, recommend } from "../lib/actions";
+import type { StoredAnalysis } from "../lib/ai";
 import { analyzeFit } from "../lib/analysis";
 import { confirmEmail, updateApplication } from "../lib/applications";
 import type { Application, Job, Workspace } from "../lib/models";
@@ -147,4 +148,26 @@ test("legacy localStorage records round-trip and an explicit reset keeps a backu
   assert.equal(storage.get(key), "broken JSON");
   resetDemoWorkspace(now);
   assert.equal(storage.get(`${key}.backup.${now}.1`), "broken JSON");
+});
+
+test("AI next steps replace rule-based steps for analyzed roles and keep a due follow-up first", () => {
+  const analysis: StoredAnalysis = {
+    score: 70, summary: "", matched: [], gaps: [], key: "k", createdAt: "",
+    nextSteps: {
+      Saved: [{ type: "learn", label: "AI saved step", detail: "" }],
+      Applied: [{ type: "prepare", label: "AI applied step", detail: "" }],
+      Interviewing: [],
+    },
+  };
+  const workspace: Workspace = { ...makeWorkspace(), analyses: { [target.id]: analysis } };
+  const labels = (job: Job, status: Application["status"], at = now) =>
+    getNextSteps(workspace, job, makeApplication(job.id, status), at).map(({ label }) => label);
+
+  assert.deepEqual(labels(target, "Saved"), ["AI saved step"]);
+  assert.deepEqual(labels(target, "Applied"), ["AI applied step"]);
+  assert.deepEqual(labels(target, "Applied", now + 8 * 86400000), ["Consider a follow-up", "AI applied step"]);
+  // An empty AI list, later stages, and roles without an analysis keep the rule-based steps.
+  assert.deepEqual(labels(target, "Interviewing"), getNextSteps(makeWorkspace(), target, makeApplication(target.id, "Interviewing"), now).map(({ label }) => label));
+  assert.deepEqual(labels(target, "Offer"), ["Review offer terms"]);
+  assert.deepEqual(labels(comparable, "Saved"), ["Check the listing for qualifications"]);
 });

@@ -321,3 +321,12 @@ progress::-moz-progress-bar { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   button, input, textarea, select { transition: none; }
 }
+
+/* AI fit analysis */
+.ai-fit { display: grid; gap: 10px; padding: clamp(15px, 2.4vw, 25px); }
+.ai-fit h3 { display: flex; align-items: center; gap: 7px; }
+.ai-fit .fit-overview p { color: var(--muted); font-size: .875rem; margin-top: 4px; }
+.ai-fit > .button { justify-self: start; }
+.ai-fit ul { display: grid; gap: 6px; margin-top: 7px; }
+.ai-fit li { font-size: .875rem; overflow-wrap: anywhere; }
+.ai-fit li small { color: var(--muted); text-transform: capitalize; }
