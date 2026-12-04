@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Check, ExternalLink, Mail } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import type { EmailNotification, Status } from "@/lib/models";
 import { PageHeading } from "./ui";
 
@@ -19,28 +18,21 @@ const detectedLabel: Partial<Record<Status, string>> = {
   Offer: "Offer letter detected",
 };
 
-export function Inbox({ emails, onUpdateStatus }: {
+export function Inbox({ emails, onUpdateStatus, onApplication }: {
   emails: EmailNotification[];
+  onApplication: (id: string) => void;
   onUpdateStatus: (notification: EmailNotification) => void;
 }) {
-  const [applied, setApplied] = useState<Set<string>>(
-    new Set(emails.filter((e) => e.applied).map((e) => e.id))
-  );
-
-  function apply(notification: EmailNotification) {
-    onUpdateStatus(notification);
-    setApplied((prev) => new Set([...prev, notification.id]));
-  }
-
-  const pending = emails.filter((e) => !applied.has(e.id));
-  const done = emails.filter((e) => applied.has(e.id));
+  const pending = emails.filter((email) => !email.applied);
+  const done = emails.filter((email) => email.applied);
 
   return <>
-    <PageHeading title="Inbox" detail="JobPilot scans your Gmail for application updates and suggests status changes automatically." />
+    <PageHeading title="Inbox" detail="This demo Inbox uses simulated email events. Confirm an event to update your application tracker." />
     <div className="inbox-connected">
-      <span className="gmail-badge"><span className="gmail-dot" />Connected · hannahliang627@gmail.com</span>
-      <p className="fine">{emails.length} updates detected in the last 7 days · {pending.length} need your attention</p>
+      <span className="gmail-badge"><span className="gmail-dot" />Simulated demo Inbox</span>
+      <p className="fine">{pending.length} suggested updates need your attention</p>
     </div>
+    {!emails.length && <p className="fine">Simulated events appear for tracked demo jobs.</p>}
     {pending.length > 0 && <>
       <h2 className="inbox-section-label">Needs attention</h2>
       <div className="email-list">
@@ -50,12 +42,9 @@ export function Inbox({ emails, onUpdateStatus }: {
           <p className="email-preview">{notification.preview}</p>
           <span className="email-detected"><Mail size={13} />{detectedLabel[notification.detectedStatus] ?? notification.detectedStatus}</span>
           <div className="email-actions">
-            <button className="button primary" onClick={() => apply(notification)}>
-              Update status to {notification.detectedStatus}
+            <button className="button primary" onClick={() => onUpdateStatus(notification)}>
+              Confirm {notification.detectedStatus} status
             </button>
-            <a className="button secondary" href={`mailto:${notification.from}`} target="_blank" rel="noreferrer">
-              <ExternalLink size={14} /> Open email
-            </a>
           </div>
         </article>)}
       </div>
@@ -67,7 +56,8 @@ export function Inbox({ emails, onUpdateStatus }: {
           <p className="email-from">From: {notification.from} · {timeAgo(notification.receivedAt)}</p>
           <p className="email-subject">{notification.subject}</p>
           <div className="email-actions">
-            <span className="email-applied"><Check size={14} />Status updated to {notification.detectedStatus}</span>
+            <span className="email-applied"><Check size={14} />Confirmed {notification.detectedStatus}</span>
+            <button className="button secondary" onClick={() => onApplication(notification.jobId)}>View application</button>
           </div>
         </article>)}
       </div>

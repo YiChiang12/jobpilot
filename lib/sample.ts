@@ -3,7 +3,7 @@ import type { EmailNotification, Workspace } from "./models";
 export const sampleEmails: EmailNotification[] = [
   {
     id: "email-northstar",
-    from: "recruiting@northstarlabs.com",
+    from: "Northstar Labs recruiting",
     subject: "Next Steps — Associate Product Analyst at Northstar Labs",
     preview: "Hi Alex, thank you for applying. We were impressed by your background and would love to schedule a first-round interview with our product team this week...",
     jobId: "northstar",
@@ -13,7 +13,7 @@ export const sampleEmails: EmailNotification[] = [
   },
   {
     id: "email-glossier",
-    from: "talent@glossier.com",
+    from: "Glossier talent team",
     subject: "Your Application — Marketing Analyst at Glossier",
     preview: "Hi Alex, we appreciate your interest in Glossier and the time you spent on your application. After careful consideration, we have decided to move forward with other candidates at this time...",
     jobId: "glossier",
@@ -23,7 +23,7 @@ export const sampleEmails: EmailNotification[] = [
   },
   {
     id: "email-forma",
-    from: "noreply@greenhouse.io",
+    from: "Forma recruiting",
     subject: "Interview Scheduled — Product Operations Associate at Forma",
     preview: "Hi Alex, congratulations on advancing to the interview stage at Forma. Your first interview is confirmed for next Tuesday at 2:00 PM ET with the product operations team...",
     jobId: "forma",
@@ -33,7 +33,14 @@ export const sampleEmails: EmailNotification[] = [
   },
 ];
 
-export function sampleWorkspace(): Workspace {
+const pastRoles = [
+  { id: "demo-marketing-offer", title: "Growth Marketing Associate", company: "Fieldwork Studio", status: "Offer", daysAgo: 38 },
+  { id: "demo-marketing-rejection", title: "Content Strategist", company: "Harborline Studio", status: "Rejected", daysAgo: 24 },
+  { id: "demo-operations-rejection", title: "Operations Associate", company: "Orchard Works", status: "Rejected", daysAgo: 19 },
+] as const;
+
+export function sampleWorkspace(now = Date.now()): Workspace {
+  const daysAgo = (days: number) => new Date(now - days * 86400000).toISOString();
   return {
     profile: {
       sample: true,
@@ -72,9 +79,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["SQL", "Python", "Data Visualization", "Excel", "A/B Testing"],
         requiredQualifications: ["SQL", "Data Visualization"],
         preferredQualifications: ["Python", "A/B Testing"],
-        contactName: "Sarah Chen",
-        contactTitle: "Technical Recruiter",
-        contactUrl: "https://www.linkedin.com/in/sarah-chen",
         sample: true,
       },
       {
@@ -87,9 +91,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["User Research", "Excel", "Data Visualization", "Project Management", "Stakeholder Communication"],
         requiredQualifications: ["User Research", "Project Management"],
         preferredQualifications: ["Data Visualization"],
-        contactName: "Marcus Lee",
-        contactTitle: "HR Coordinator",
-        contactUrl: "https://www.linkedin.com/in/marcus-lee-hr",
         sample: true,
       },
       {
@@ -102,9 +103,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["SQL", "Excel", "Tableau", "Stakeholder Communication"],
         requiredQualifications: ["SQL", "Excel"],
         preferredQualifications: ["Tableau"],
-        contactName: "Priya Sharma",
-        contactTitle: "Talent Acquisition",
-        contactUrl: "https://www.linkedin.com/in/priya-sharma-talent",
         sample: true,
       },
       {
@@ -117,9 +115,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["Data Analysis", "Excel", "A/B Testing", "Communication", "Stakeholder Communication"],
         requiredQualifications: ["Data Analysis", "A/B Testing"],
         preferredQualifications: ["Stakeholder Communication"],
-        contactName: "Jamie Torres",
-        contactTitle: "Talent Partner",
-        contactUrl: "https://www.linkedin.com/in/jamie-torres-recruiting",
         sample: true,
       },
       {
@@ -132,9 +127,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["SQL", "Python", "Data Visualization", "Excel", "Machine Learning"],
         requiredQualifications: ["SQL", "Python", "Data Visualization"],
         preferredQualifications: ["Machine Learning"],
-        contactName: "Dr. Rachel Kim",
-        contactTitle: "Research Program Coordinator",
-        contactUrl: "https://www.linkedin.com/in/rachel-kim-sinai",
         sample: true,
       },
       {
@@ -147,9 +139,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["User Research", "Figma", "Data Analysis", "Communication", "A/B Testing"],
         requiredQualifications: ["User Research", "Communication"],
         preferredQualifications: ["Figma", "A/B Testing"],
-        contactName: "Nina Patel",
-        contactTitle: "Recruiting Lead",
-        contactUrl: "https://www.linkedin.com/in/nina-patel-figma",
         sample: true,
       },
       {
@@ -162,9 +151,6 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["Communication", "Data Analysis", "A/B Testing", "Stakeholder Communication", "Project Management"],
         requiredQualifications: ["Communication", "Project Management"],
         preferredQualifications: ["A/B Testing", "Data Analysis"],
-        contactName: "Tom Wallace",
-        contactTitle: "Talent Specialist",
-        contactUrl: "https://www.linkedin.com/in/tom-wallace-hubspot",
         sample: true,
       },
       {
@@ -177,18 +163,23 @@ export function sampleWorkspace(): Workspace {
         qualifications: ["SQL", "Excel", "Data Analysis", "Stakeholder Communication", "Project Management", "Python"],
         requiredQualifications: ["Excel", "Data Analysis", "Stakeholder Communication"],
         preferredQualifications: ["SQL", "Python"],
-        contactName: "Amanda Foster",
-        contactTitle: "Campus Recruiter",
-        contactUrl: "https://www.linkedin.com/in/amanda-foster-mckinsey",
         sample: true,
       },
+      ...pastRoles.map(({ id, title, company }) => ({
+        id, title, company, location: "New York, NY", description: "Past application included in the synthetic demo history.",
+        sample: true, archived: true,
+      })),
     ],
     applications: [
-      { jobId: "northstar", status: "Applied", updatedAt: new Date(Date.now() - 4 * 86400000).toISOString(), notes: "" },
-      { jobId: "forma", status: "Interviewing", updatedAt: new Date(Date.now() - 5 * 86400000).toISOString(), notes: "First round interview confirmed for Tuesday 2 PM ET. Prepare product operations examples." },
-      { jobId: "layers", status: "Saved", updatedAt: new Date().toISOString(), notes: "" },
-      { jobId: "glossier", status: "Applied", updatedAt: new Date(Date.now() - 3 * 86400000).toISOString(), notes: "" },
-      { jobId: "sinai", status: "Saved", updatedAt: new Date().toISOString(), notes: "" },
+      { jobId: "northstar", status: "Applied", updatedAt: daysAgo(4), notes: "" },
+      { jobId: "forma", status: "Interviewing", updatedAt: daysAgo(5), notes: "First round interview confirmed for Tuesday 2 PM ET. Prepare product operations examples." },
+      { jobId: "layers", status: "Saved", updatedAt: daysAgo(0), notes: "" },
+      { jobId: "glossier", status: "Applied", updatedAt: daysAgo(3), notes: "" },
+      { jobId: "sinai", status: "Saved", updatedAt: daysAgo(0), notes: "" },
+      ...pastRoles.map(({ id, status, daysAgo: days }) => ({ jobId: id, status: status === "Offer" ? "Closed" as const : status,
+        updatedAt: daysAgo(days), notes: status === "Offer" ? "Reached an offer and declined." : "Synthetic outcome.",
+        reachedInterview: status === "Offer",
+      })),
     ],
   };
 }

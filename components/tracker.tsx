@@ -1,30 +1,26 @@
-import { analyzeFit, applicationAction } from "@/lib/analysis";
-import { getNextSteps } from "@/lib/actions";
+import { analyzeFit } from "@/lib/analysis";
+import { getNextSteps, type NextStep } from "@/lib/actions";
 import { statuses, type Application, type Status, type Workspace } from "@/lib/models";
-import { BookOpen, ExternalLink, MessageSquare, Users } from "lucide-react";
+import { BookOpen, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import { FitLabel, JobMark, JobMeta, PageHeading, StatusDot } from "./ui";
 
 type Update = Partial<Pick<Application, "status" | "notes">>;
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
 
-const stepIcon = { connect: ExternalLink, learn: BookOpen, followup: MessageSquare, prepare: MessageSquare, referral: Users };
-const stepColor = { connect: "#dce9de", learn: "#e8e4f7", followup: "#fdf3e3", prepare: "#fdf3e3", referral: "#e8f0fb" };
-const stepInk = { connect: "#335947", learn: "#4a3d7a", followup: "#7a5222", prepare: "#7a5222", referral: "#1e4a85" };
+const stepIcon = { learn: BookOpen, followup: MessageSquare, prepare: MessageSquare };
+const stepColor = { learn: "#e8e4f7", followup: "#fdf3e3", prepare: "#fdf3e3" };
+const stepInk = { learn: "#4a3d7a", followup: "#7a5222", prepare: "#7a5222" };
 
-function ActionCards({ jobId, status }: { jobId: string; status: Status }) {
-  const steps = getNextSteps(jobId, status);
-  if (!steps.length) return null;
+function ActionCards({ steps }: { steps: NextStep[] }) {
   return <div className="action-cards">
     <h4>Your next steps</h4>
-    {steps.map((step, i) => {
+    {steps.map((step) => {
       const Icon = stepIcon[step.type];
-      const content = <><span className="action-card-icon" style={{ background: stepColor[step.type], color: stepInk[step.type] }}><Icon size={15} /></span>
+      return <div key={step.label} className="action-card">
+        <span className="action-card-icon" style={{ background: stepColor[step.type], color: stepInk[step.type] }}><Icon size={15} /></span>
         <span className="action-card-body"><span className="action-card-label">{step.label}</span><span className="action-card-detail">{step.detail}</span></span>
-        {step.url && <ExternalLink size={14} style={{ color: "var(--muted)", flexShrink: 0 }} />}</>;
-      return step.url
-        ? <a key={i} className="action-card" href={step.url} target="_blank" rel="noreferrer">{content}</a>
-        : <div key={i} className="action-card">{content}</div>;
+      </div>;
     })}
   </div>;
 }
@@ -61,13 +57,14 @@ export function Tracker({ data, selected, onSelect, onUpdate, onBrowse, onJob }:
       {entries.map((application) => {
         const job = data.jobs.find(({ id }) => id === application.jobId);
         if (!job) return null;
+        const steps = getNextSteps(data, job, application);
         const date = Date.parse(application.updatedAt);
         return <article key={job.id} className="tracker-entry">
           <div className="tracker-row">
             <button className="job-row" aria-expanded={selected === job.id} aria-controls={selected === job.id ? `notes-${job.id}` : undefined} onClick={() => onSelect(selected === job.id ? undefined : job.id)}>
               <JobMark job={job} /><span className="job-summary"><strong>{job.title}</strong><JobMeta job={job} /><FitLabel score={analyzeFit(data.profile, job).score} /></span>
             </button>
-            <div className="tracker-next">{applicationAction(application)}</div>
+            <div className="tracker-next">{steps[0].label}</div>
             <div className="tracker-stage">
               <label className="stage-control" data-stage={application.status}><StatusDot status={application.status} />
                 <select aria-label={`Status for ${job.title}`} value={application.status} onChange={(event) => onUpdate(job.id, { status: event.target.value as Status })}>
@@ -78,9 +75,9 @@ export function Tracker({ data, selected, onSelect, onUpdate, onBrowse, onJob }:
             </div>
           </div>
           {selected === job.id && <div id={`notes-${job.id}`} className="tracker-details">
-            <ActionCards jobId={job.id} status={application.status} />
+            <ActionCards steps={steps} />
             <Notes application={application} onUpdate={(update) => onUpdate(job.id, update)} />
-            <button className="button text-button" onClick={() => onJob(job.id)}>Review job fit</button>
+            {!job.archived && <button className="button text-button" onClick={() => onJob(job.id)}>Review job fit</button>}
           </div>}
         </article>;
       })}
