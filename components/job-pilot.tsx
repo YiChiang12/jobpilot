@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, Check, ClipboardList, LayoutDashboard, Mail, Navigation, UserRound } from "lucide-react";
 import type { Application, EmailNotification, Job, Workspace } from "@/lib/models";
-import { sampleEmails, sampleWorkspace } from "@/lib/sample";
+import { personas, type Persona } from "@/lib/personas";
 import { readWorkspace, writeWorkspace } from "@/lib/storage";
 import { Dashboard } from "./dashboard";
 import { JobForm, ProfileForm } from "./forms";
 import { Inbox } from "./inbox";
 import { Jobs } from "./jobs";
+import { PersonaSwitcher } from "./persona-switcher";
 import { Tracker } from "./tracker";
 import { initials, PageHeading } from "./ui";
 
@@ -21,9 +22,14 @@ const navigation = [
 ] as const;
 type View = typeof navigation[number]["key"];
 
+const defaultPersona = personas[0];
+
 export function JobPilot() {
   const [data, setData] = useState<Workspace | null>(null);
-  const [emails, setEmails] = useState<EmailNotification[]>(sampleEmails);
+  const [emails, setEmails] = useState<EmailNotification[]>(defaultPersona.emails);
+  const [currentPersonaId, setCurrentPersonaId] = useState<string>(defaultPersona.id);
+  const [currentEmail, setCurrentEmail] = useState<string>(defaultPersona.email);
+  const [showSwitcher, setShowSwitcher] = useState(false);
   const [view, setView] = useState<View>("dashboard");
   const [selected, setSelected] = useState<string>();
   const [editor, setEditor] = useState<{ job?: Job } | null>(null);
@@ -38,11 +44,23 @@ export function JobPilot() {
       writeWorkspace(workspace);
       setData(workspace);
     } catch {
-      setData(sampleWorkspace());
+      setData(defaultPersona.workspace);
       setStorageWarning("Saved data could not be loaded. This session opened with sample data.");
     }
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  function switchPersona(persona: Persona) {
+    setData(persona.workspace);
+    setEmails(persona.emails);
+    setCurrentPersonaId(persona.id);
+    setCurrentEmail(persona.email);
+    setSelected(undefined);
+    setEditor(null);
+    setFeedback("");
+    setStorageWarning("Demo mode: showing " + persona.workspace.profile.name + "'s profile. Changes won't be saved.");
+    window.scrollTo(0, 0);
+  }
 
   function commit(next: Workspace, message: string) {
     setData(next);
@@ -98,6 +116,7 @@ export function JobPilot() {
 
   return <div className="shell">
     <a className="skip-link" href="#main-content">Skip to content</a>
+    {showSwitcher && <PersonaSwitcher current={currentPersonaId} onSwitch={switchPersona} onClose={() => setShowSwitcher(false)} />}
     <aside className="sidebar">
       <button className="brand" onClick={() => navigate("dashboard")}><span className="brand-icon"><Navigation size={20} strokeWidth={1.8} /></span><span>JobPilot</span></button>
       <nav aria-label="Workspace">{navigation.map(({ key, label, icon: Icon }) => <button key={key} className="nav-item" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>
@@ -108,6 +127,7 @@ export function JobPilot() {
         <span>{label}</span>
       </button>)}</nav>
       <button className="sidebar-profile" onClick={() => navigate("profile")}><span className="avatar" aria-hidden>{initials(profile.name)}</span><span><strong>{profile.name}</strong><small>{profile.target || "My profile"}</small></span></button>
+      <button className="persona-switch-btn" onClick={() => setShowSwitcher(true)}>Switch demo profile</button>
     </aside>
     <div className="workspace">
       <main className="main" id="main-content" tabIndex={-1}>
@@ -120,7 +140,7 @@ export function JobPilot() {
         </> : <Jobs data={data} selected={selected} onSelect={setSelected} onAdd={() => openEditor()} onEdit={openEditor} onTrack={trackJob} onTracker={(id) => navigate("tracker", id)} />)}
         {view === "tracker" && <Tracker data={data} selected={selected} onSelect={setSelected} onUpdate={updateApplication} onBrowse={() => navigate("jobs")} onJob={(id) => navigate("jobs", id)} />}
         {view === "profile" && <ProfileForm profile={profile} onSave={(candidate) => commit({ ...data, profile: candidate }, "Profile saved. Job fit scores are up to date.")} />}
-        {view === "inbox" && <Inbox emails={emails} onUpdateStatus={handleEmailUpdate} />}
+        {view === "inbox" && <Inbox emails={emails} email={currentEmail} onUpdateStatus={handleEmailUpdate} />}
       </main>
       <footer className="footer">JobPilot · Cornell Tech Product Studio</footer>
     </div>

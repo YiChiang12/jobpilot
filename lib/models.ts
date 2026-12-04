@@ -38,6 +38,9 @@ export interface Job {
   contactName?: string;
   contactTitle?: string;
   contactUrl?: string;
+  postedAt?: string;
+  referralRecommended?: boolean;
+  sponsorship?: boolean;
 }
 
 export const statuses = ["Saved", "Applied", "Interviewing", "Offer", "Rejected", "Closed"] as const;

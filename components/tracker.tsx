@@ -1,7 +1,7 @@
 import { analyzeFit, applicationAction } from "@/lib/analysis";
 import { getNextSteps } from "@/lib/actions";
 import { statuses, type Application, type Status, type Workspace } from "@/lib/models";
-import { BookOpen, ExternalLink, MessageSquare, Users } from "lucide-react";
+import { BookOpen, Check, Copy, ExternalLink, MessageSquare, Users } from "lucide-react";
 import { useState } from "react";
 import { FitLabel, JobMark, JobMeta, PageHeading, StatusDot } from "./ui";
 
@@ -12,6 +12,19 @@ const stepIcon = { connect: ExternalLink, learn: BookOpen, followup: MessageSqua
 const stepColor = { connect: "#dce9de", learn: "#e8e4f7", followup: "#fdf3e3", prepare: "#fdf3e3", referral: "#e8f0fb" };
 const stepInk = { connect: "#335947", learn: "#4a3d7a", followup: "#7a5222", prepare: "#7a5222", referral: "#1e4a85" };
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  function copy() {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+  return <button className={`copy-btn${copied ? " copied" : ""}`} onClick={copy} aria-label="Copy message to clipboard">
+    {copied ? <><Check size={12} />Copied!</> : <><Copy size={12} />Copy message</>}
+  </button>;
+}
+
 function ActionCards({ jobId, status }: { jobId: string; status: Status }) {
   const steps = getNextSteps(jobId, status);
   if (!steps.length) return null;
@@ -19,12 +32,18 @@ function ActionCards({ jobId, status }: { jobId: string; status: Status }) {
     <h4>Your next steps</h4>
     {steps.map((step, i) => {
       const Icon = stepIcon[step.type];
-      const content = <><span className="action-card-icon" style={{ background: stepColor[step.type], color: stepInk[step.type] }}><Icon size={15} /></span>
-        <span className="action-card-body"><span className="action-card-label">{step.label}</span><span className="action-card-detail">{step.detail}</span></span>
-        {step.url && <ExternalLink size={14} style={{ color: "var(--muted)", flexShrink: 0 }} />}</>;
+      const inner = <>
+        <span className="action-card-icon" style={{ background: stepColor[step.type], color: stepInk[step.type] }}><Icon size={15} /></span>
+        <span className="action-card-body">
+          <span className="action-card-label">{step.label}</span>
+          <span className="action-card-detail">{step.detail}</span>
+          {step.messageTemplate && <span className="action-card-message">{step.messageTemplate}<CopyButton text={step.messageTemplate} /></span>}
+        </span>
+        {step.url && !step.messageTemplate && <ExternalLink size={14} style={{ color: "var(--muted)", flexShrink: 0 }} />}
+      </>;
       return step.url
-        ? <a key={i} className="action-card" href={step.url} target="_blank" rel="noreferrer">{content}</a>
-        : <div key={i} className="action-card">{content}</div>;
+        ? <a key={i} className="action-card" href={step.url} target="_blank" rel="noreferrer">{inner}</a>
+        : <div key={i} className="action-card">{inner}</div>;
     })}
   </div>;
 }

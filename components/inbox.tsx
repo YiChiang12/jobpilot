@@ -19,8 +19,9 @@ const detectedLabel: Partial<Record<Status, string>> = {
   Offer: "Offer letter detected",
 };
 
-export function Inbox({ emails, onUpdateStatus }: {
+export function Inbox({ emails, email, onUpdateStatus }: {
   emails: EmailNotification[];
+  email: string;
   onUpdateStatus: (notification: EmailNotification) => void;
 }) {
   const [applied, setApplied] = useState<Set<string>>(
@@ -38,7 +39,7 @@ export function Inbox({ emails, onUpdateStatus }: {
   return <>
     <PageHeading title="Inbox" detail="JobPilot scans your Gmail for application updates and suggests status changes automatically." />
     <div className="inbox-connected">
-      <span className="gmail-badge"><span className="gmail-dot" />Connected · hannahliang627@gmail.com</span>
+      <span className="gmail-badge"><span className="gmail-dot" />Connected · {email}</span>
       <p className="fine">{emails.length} updates detected in the last 7 days · {pending.length} need your attention</p>
     </div>
     {pending.length > 0 && <>
